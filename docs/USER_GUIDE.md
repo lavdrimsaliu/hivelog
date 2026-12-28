@@ -47,6 +47,7 @@ The program is empty at first. Press **Load sample data** to look around with an
 ![Apiary window](images/apiary-form.png)
 
 **Edit:** double-click the row, or select it and press **Edit**.
+
 **Delete:** select the row, press **Delete** and confirm. All hives of this apiary and their records are deleted too.
 
 ## 5. Hives
