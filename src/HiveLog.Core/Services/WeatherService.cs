@@ -22,14 +22,21 @@ public record WeatherDay(DateOnly Date, double MaxTemperature, double RainMillim
     };
 }
 
-/// <summary>Thrown when the forecast cannot be loaded, for example without internet.</summary>
-public class WeatherUnavailableException(Exception inner)
-    : Exception("The weather forecast is not available right now.", inner);
+/// <summary>A town found by its name.</summary>
+public record Place(string Name, string? Country, double Latitude, double Longitude);
 
-/// <summary>Reads the forecast from the free Open-Meteo web API (no account or key needed).</summary>
+/// <summary>Thrown when the web service gives no usable answer, for example without internet.</summary>
+public class WeatherUnavailableException(Exception inner)
+    : Exception("The weather service cannot be reached right now.", inner);
+
+/// <summary>Uses the free Open-Meteo web API (no account or key needed).</summary>
 public class WeatherService(HttpClient http)
 {
     private const int ForecastDays = 5;
+    private static readonly TimeSpan KeepFor = TimeSpan.FromMinutes(30);
+
+    /// <summary>Forecasts that were loaded a short time ago, so changing pages does not ask the server again.</summary>
+    private readonly Dictionary<string, (DateTime LoadedAt, IReadOnlyList<WeatherDay> Days)> recentForecasts = [];
 
     public async Task<IReadOnlyList<WeatherDay>> GetForecastAsync(
         double latitude, double longitude, CancellationToken cancellation = default)
@@ -39,10 +46,28 @@ public class WeatherService(HttpClient http)
             $"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}" +
             $"&daily=temperature_2m_max,precipitation_sum,wind_speed_10m_max" +
             $"&timezone=auto&forecast_days={ForecastDays}");
+        if (recentForecasts.TryGetValue(url, out var recent) && DateTime.Now - recent.LoadedAt < KeepFor)
+            return recent.Days;
+
+        var response = await GetAsync<ForecastResponse>(url, cancellation);
+        var days = ToDays(response.Daily);
+        recentForecasts[url] = (DateTime.Now, days);
+        return days;
+    }
+
+    /// <summary>Looks up the coordinates of a town. Returns null when the name is unknown.</summary>
+    public async Task<Place?> FindPlaceAsync(string name, CancellationToken cancellation = default)
+    {
+        var url = $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(name)}&count=1";
+        var response = await GetAsync<PlacesResponse>(url, cancellation);
+        return response.Results?.FirstOrDefault();
+    }
+
+    private async Task<T> GetAsync<T>(string url, CancellationToken cancellation)
+    {
         try
         {
-            var response = await http.GetFromJsonAsync<ForecastResponse>(url, cancellation);
-            return ToDays(response!.Daily);
+            return await http.GetFromJsonAsync<T>(url, cancellation) ?? throw new JsonException("Empty answer.");
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException
             || (ex is TaskCanceledException && !cancellation.IsCancellationRequested)) // Timeout.
@@ -65,7 +90,12 @@ public class WeatherService(HttpClient http)
         return days;
     }
 
-    // The shape of the JSON answer. "required" makes a missing part a JsonException.
+    // The shape of the JSON answers. "required" makes a missing part a JsonException.
+    private class PlacesResponse
+    {
+        public List<Place>? Results { get; init; } // Missing when nothing was found.
+    }
+
     private class ForecastResponse
     {
         [JsonPropertyName("daily")] public required DailyValues Daily { get; init; }

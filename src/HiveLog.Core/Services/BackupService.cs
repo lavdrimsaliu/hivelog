@@ -1,5 +1,7 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
 using HiveLog.Core.Data;
 using HiveLog.Core.Models;
 using HiveLog.Core.Rules;
@@ -25,6 +27,7 @@ public class BackupService(Database database)
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All), // Writes Š instead of \u0160.
         IgnoreReadOnlyProperties = true,     // Calculated values are not stored.
         RespectNullableAnnotations = true,   // "Name": null is reported as an error on import.
         Converters = { new JsonStringEnumConverter() }

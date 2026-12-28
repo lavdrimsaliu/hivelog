@@ -27,6 +27,9 @@ public class HiveService(Database database) : EntityService<Hive>(database)
             .ToList();
     });
 
+    public Task<IReadOnlyList<string>> GetWarningsAsync(int hiveId) => Database.RunAsync(db =>
+        WithRecords(db).FirstOrDefault(h => h.Id == hiveId) is { } hive ? HiveAdvisor.GetWarnings(hive, Today) : []);
+
     /// <summary>All hives ordered by code, together with their apiary and all records.</summary>
     internal static IQueryable<Hive> WithRecords(HiveLogContext db) => db.Hives
         .Include(h => h.Apiary)

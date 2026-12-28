@@ -33,7 +33,7 @@ public static class HiveAdvisor
             warnings.Add($"Mites at {lastTest.MitePercent:0.0}%, treat now");
 
         if (inspections.Count >= 2 && inspections.Take(2).All(i => !i.QueenSeen))
-            warnings.Add("Queen not seen in the last 2 inspections");
+            warnings.Add("Queen not seen twice in a row");
 
         if (inspections.Count > 0 && IsSeason(today) && inspections[0].FramesOfBees < WeakColonyFrames)
             warnings.Add($"Weak colony, only {inspections[0].FramesOfBees} frames of bees");

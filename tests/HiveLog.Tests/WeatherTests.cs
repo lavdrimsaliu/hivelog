@@ -13,7 +13,7 @@ public class WeatherTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
-            Address = request.RequestUri!.ToString();
+            Address = request.RequestUri!.AbsoluteUri;
             return Task.FromResult(new HttpResponseMessage(status)
             {
                 Content = new StringContent(answer, null, "application/json")
@@ -51,6 +51,17 @@ public class WeatherTests
             CultureInfo.CurrentCulture = previous;
         }
         Assert.Contains("latitude=41.965&longitude=21.394", server.Address);
+    }
+
+    [Theory]
+    [InlineData("""{ "results": [ { "name": "Ohrid", "country": "North Macedonia", "latitude": 41.1, "longitude": 20.8 } ] }""", "Ohrid")]
+    [InlineData("""{ "generationtime_ms": 0.1 }""", null)]
+    public async Task Town_is_found_by_name_or_gives_null(string answer, string? expected)
+    {
+        var server = new FakeServer(HttpStatusCode.OK, answer);
+        var place = await new WeatherService(new HttpClient(server)).FindPlaceAsync("Ohrid & more");
+        Assert.Equal(expected, place?.Name);
+        Assert.Contains("name=Ohrid%20%26%20more&count=1", server.Address);
     }
 
     [Theory]

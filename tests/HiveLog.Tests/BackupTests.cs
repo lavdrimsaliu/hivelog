@@ -26,6 +26,7 @@ public class BackupTests : TestDatabase
         await Backup.ReplaceAllAsync(SampleData.Create(Today));
         await Backup.ExportAsync(FilePath);
         var before = WithoutChangingParts(await File.ReadAllTextAsync(FilePath));
+        Assert.Contains("Šar Foothills", before); // Readable, not \u0160.
 
         await Backup.ReplaceAllAsync([]);
         Assert.Equal(13, await Backup.ImportAsync(FilePath));

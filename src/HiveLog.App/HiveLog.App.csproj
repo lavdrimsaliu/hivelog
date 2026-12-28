@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <!-- Also start on a computer that only has a newer .NET, for example .NET 10. -->
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HiveLog</AssemblyName>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Resources\hivelog.ico</ApplicationIcon>
+    <ApplicationDefaultFont>Segoe UI, 10pt</ApplicationDefaultFont>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HiveLog.Core\HiveLog.Core.csproj" />
+  </ItemGroup>
+
+</Project>
